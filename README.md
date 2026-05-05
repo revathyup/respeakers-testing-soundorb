@@ -3,7 +3,7 @@
 Real-time sound direction visualization with:
 - ReSpeaker XVF3800 mic array input
 - WebSocket bridge for UI streaming
-- Interactive 3D orb UI (wireframe/faces/arrow/furhat)
+- Interactive 3D orb UI (wireframe-only)
 
 ## 1) Requirements
 
@@ -17,13 +17,13 @@ Real-time sound direction visualization with:
 ### Terminal A — DOA Producer
 ```powershell
 cd "c:\Users\upill\getting strted\soundorb"
-.\.venv\Scripts\python.exe doa_respeaker_only.py --array-preset xvf3800-usb-6ch --voice-sensitive --mirror-lr-output
+.\.venv\Scripts\python.exe doa_respeaker_only.py --array-preset xvf3800-usb-6ch --doa-source hybrid-3d --xyz-jsonl doa_xyz_frames.jsonl --always-estimate --mirror-lr-output --fw-az-poll-s 0.07 --dir-smooth-alpha 0.28 --dir-deadband-deg 0.8 --dir-max-step-deg 20 --update-hz 16
 ```
 
 ### Terminal B — WebSocket Bridge
 ```powershell
 cd "c:\Users\upill\getting strted\soundorb"
-.\.venv\Scripts\python.exe ws_jsonl_bridge.py --jsonl doa_xyz_frames.jsonl --from-end --xyz-only --type xyz_frame --host 0.0.0.0 --port 8765
+.\.venv\Scripts\python.exe ws_jsonl_bridge.py --jsonl doa_xyz_frames.jsonl --from-end --xyz-only --type xyz_frame --host 127.0.0.1 --port 8765
 ```
 
 ### Terminal C — UI Server
@@ -33,25 +33,33 @@ python -m http.server 8080
 ```
 
 Open:
-`http://127.0.0.1:8080/?orbStyle=wireframe`
+`http://127.0.0.1:8080/?v=clean-wire-1`
 
 If UI looks stale, press `Ctrl+F5`.
+
+### Noise-resistant command (busy environments)
+If traffic/fan/background noise is high, run this producer command instead of Terminal A:
+```powershell
+cd "c:\Users\upill\getting strted\soundorb"
+.\.venv\Scripts\python.exe doa_respeaker_only.py --array-preset xvf3800-usb-6ch --doa-source hybrid-3d --xyz-jsonl doa_xyz_frames.jsonl --mirror-lr-output --energy-threshold 90 --energy-update-threshold 140 --min-speech-frames 3 --speech-hold-ms 180 --snr-speech-ratio 1.8 --snr-speech-add 30 --snr-update-ratio 1.7 --snr-update-add 24 --dir-deadband-deg 1.4 --dir-smooth-alpha 0.24 --dir-max-step-deg 16 --fw-az-poll-s 0.10 --update-hz 14
+```
+Notes:
+- This profile is stricter and ignores more ambient noise.
+- It may react slightly slower than the default profile.
 
 ---
 
 ## 3) Interactive UI Controls
 
-- **Orb Mode**: `faces`, `wireframe`, `arrow`, `furhat`
-- **Style controls**: color, opacity, line intensity, etc.
+- **Orb Mode**: wireframe only
+- **Style controls**: fill color/opacity, wire color/opacity
 - **Live status panel**:
   - WebSocket URL
   - connection status
   - latest DOA payload
 
-URL mode switch examples:
-- `http://127.0.0.1:8080/?orbStyle=wireframe`
-- `http://127.0.0.1:8080/?orbStyle=faces`
-- `http://127.0.0.1:8080/?orbStyle=arrow`
+Recommended URL:
+- `http://127.0.0.1:8080/?v=clean-wire-1`
 
 ---
 
@@ -72,7 +80,7 @@ Current producer supports fast runtime tuning via flags:
 
 Example (very fast):
 ```powershell
-.\.venv\Scripts\python.exe doa_respeaker_only.py --array-preset xvf3800-usb-6ch --voice-sensitive --mirror-lr-output --update-hz 22 --fw-az-poll-s 0.05
+.\.venv\Scripts\python.exe doa_respeaker_only.py --array-preset xvf3800-usb-6ch --doa-source hybrid-3d --xyz-jsonl doa_xyz_frames.jsonl --always-estimate --mirror-lr-output --fw-az-poll-s 0.05 --update-hz 22 --dir-smooth-alpha 0.45 --dir-deadband-deg 0.2 --dir-max-step-deg 70 --min-speech-frames 1 --speech-hold-ms 120
 ```
 
 ---
